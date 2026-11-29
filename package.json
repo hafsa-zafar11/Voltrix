@@ -1,0 +1,23 @@
+{
+  "name": "voltrix-dapp",
+  "version": "1.0.0",
+  "description": "Voltrix: Neon Racing League. Themed dApp with the TurboCoin (TBC) ERC-20 token, deployed on Sepolia.",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "verify:sepolia": "hardhat run scripts/verify.js --network sepolia",
+    "serve": "npx http-server frontend -p 8080 -c-1"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.17",
+    "dotenv": "^16.4.5",
+    "http-server": "^14.1.1"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.1.0"
+  }
+}
