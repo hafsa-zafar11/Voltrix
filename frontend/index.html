@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voltrix: Neon Racing League</title>
+<meta name="description" content="Voltrix: a neon street-racing dApp on Sepolia. Pay SepoliaETH to fuel up with TurboCoin (TBC), race missions, win or lose tokens.">
+<meta name="theme-color" content="#07041a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2307041a'/><path d='M8 40l8-14h32l8 14v8H8z' fill='%23f72585' stroke='%2322d3ee' stroke-width='2.5'/><circle cx='18' cy='50' r='4' fill='%2322d3ee'/><circle cx='46' cy='50' r='4' fill='%2322d3ee'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.2/ethers.umd.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="stars"></div><div class="gridfloor"></div><div class="scan"></div>
+
+<header class="topbar">
+  <div class="logo">VOLT<b>RIX</b><small>NEON RACING LEAGUE</small></div>
+  <div class="top-right">
+    <div class="chip coin" title="Your TurboCoin balance"><span class="coin-ico">T</span><span id="tbcBal">0.00</span><em>TBC</em></div>
+    <div class="chip eth" title="Your SepoliaETH balance"><span class="eth-ico">◆</span><span id="ethBal">0.0000</span><em>SepoliaETH</em></div>
+    <div class="chip" id="netPill">● OFFLINE</div>
+    <button id="musicBtn" class="icon-btn" title="Synthwave music on/off (U)">🎵</button>
+    <button id="muteBtn" class="icon-btn" title="Sound (M)">🔊</button>
+    <button id="connectBtn" class="btn cyan">CONNECT METAMASK</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div class="screen" id="screen">
+      <canvas id="scene"></canvas>
+      <div class="hud tl"><label>TIME</label><div id="timer">60.0</div></div>
+      <div class="hud tr">
+        <svg viewBox="0 0 120 70"><path d="M10 62 A50 50 0 0 1 110 62" class="g-bg"/><path id="gaugeArc" d="M10 62 A50 50 0 0 1 110 62" class="g-fg"/></svg>
+        <div class="kmh"><span id="speedNum">0</span><small>KM/H</small></div>
+      </div>
+      <div class="hud bar"><div class="prog"><div id="progFill"></div></div><span id="pct">0.00 / 2.5 km</span></div>
+      <div id="countdown"></div>
+      <button id="robotBtn" class="nitro robot" disabled title="Transform into a battle robot and blast the car in front of you (B)"><span>🤖<br>TRANSFORM</span><small>B</small></button>
+      <div id="pauseOv" class="hidden"><div>PAUSED<small>Press P or the pause button to continue</small></div></div>
+      <div id="result" class="hidden">
+        <div class="res-card">
+          <h2 id="resTitle"></h2><p id="resSub"></p>
+          <div id="resReward" class="reward"></div>
+          <p id="resTx" class="tx"></p>
+          <button id="resClose" class="btn cyan">CONTINUE</button>
+        </div>
+      </div>
+
+      <div class="ctl">
+        <button id="startBtn" class="c-start" disabled>▶ START<small id="startSub">ENTRY FEE</small></button>
+        <button id="pauseBtn" class="c-pause" disabled>⏸ PAUSE</button>
+        <button id="endBtn" class="c-end" disabled>■ END</button>
+      </div>
+
+      <!-- Game stays locked until MetaMask is connected on Sepolia -->
+      <div id="lockOv">
+        <div class="lock-box">
+          <div class="lock-ico">🔒</div>
+          <h2>Connect MetaMask to race</h2>
+          <p>The track opens once your wallet is connected. Every race costs a 0.001 SepoliaETH entry fee and some TBC power.</p>
+          <input id="lockAddr" class="lock-addr" placeholder="Paste your wallet address (0x...)" spellcheck="false" autocomplete="off">
+          <button id="lockConnect" class="btn green mm-btn">
+            <span aria-hidden="true">🦊</span>
+            CONNECT METAMASK
+          </button>
+          <p id="lockErr" class="lock-err"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mission-pick"><select id="missionSel" disabled><option>Connect MetaMask to load missions</option></select><p id="missionInfo">TBC is your car's power: more TBC means a higher top speed and harder missions.</p></div>
+
+    <div class="controls">
+      <button id="nitroBtn" class="nitro" disabled><span>NITRO</span><small>N / SHIFT</small></button>
+      <button id="practiceBtn" class="btn ghost" disabled>PRACTICE RUN</button>
+    </div>
+
+    <!-- on-screen controls (work with mouse and touch) -->
+    <div class="pad" id="pad">
+      <button data-act="left"  disabled><span>◀</span>LANE<kbd>← / A</kbd></button>
+      <button data-act="right" disabled><span>▶</span>LANE<kbd>→ / D</kbd></button>
+      <button data-act="gas" class="p-gas" disabled><span>⏫</span>GAS (HOLD)<kbd>SPACE / ↑</kbd></button>
+      <button data-act="brake" class="p-brake" disabled><span>⏬</span>BRAKE<kbd>↓ / S</kbd></button>
+      <button data-act="blast" class="p-blast" disabled><span>💥</span>BLAST<kbd>F</kbd></button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="panel profile">
+      <h3>DRIVER</h3>
+      <div class="avatar">🏎️</div>
+      <div id="rank" class="rank">ROOKIE</div>
+      <div id="addr" class="addr">Not connected</div>
+      <div class="xp"><div id="xpFill"></div></div>
+      <div class="pw-label">POWER <span id="powerTxt">connect wallet</span></div>
+      <div class="xp power"><div id="powerFill"></div></div>
+      <div class="stats3">
+        <div><b id="wins">0</b><small>WINS</small></div>
+        <div><b id="losses">0</b><small>LOSSES</small></div>
+        <div><b id="winrate">0%</b><small>WIN RATE</small></div>
+      </div>
+      <div class="best">Level: <b id="levelTxt">1</b> · Best on-chain score: <b id="bestScore">0</b></div>
+      <button id="watchBtn" class="btn ghost sm">+ ADD TBC TO METAMASK</button>
+    </div>
+
+    <div class="panel">
+      <h3>⛽ FUEL UP WITH SepoliaETH</h3>
+      <p class="hint">Pay SepoliaETH from MetaMask, receive TBC. 0.001 SepoliaETH = 100 TBC.</p>
+      <div class="quick"><button data-eth="0.001">0.001</button><button data-eth="0.002">0.002</button><button data-eth="0.003">0.003</button><button data-eth="0.005">0.005</button></div>
+      <div class="row"><input id="ethAmt" type="number" step="0.001" min="0.0001" value="0.001"><span class="unit">SepoliaETH</span></div>
+      <p class="get">You get <b id="getTbc">100</b> TBC</p>
+      <div class="fee"><span>Race entry fee</span><b id="feeTxt">— SepoliaETH</b></div>
+      <button id="buyBtn" class="btn orange wide" disabled>PAY &amp; BUY TBC</button>
+    </div>
+
+    <div class="panel">
+      <h3>💸 TRANSFER TBC</h3>
+      <input id="toAddr" placeholder="Recipient 0x...">
+      <div class="row"><input id="sendAmt" type="number" min="1" value="5"><span class="unit">TBC</span></div>
+      <button id="sendBtn" class="btn blue wide" disabled>SEND TBC</button>
+    </div>
+
+  </aside>
+</main>
+<footer class="foot">Voltrix · Token: TurboCoin (TBC)</footer>
+<div id="toasts"></div>
+<script src="script.js"></script>
+</body>
+</html>
